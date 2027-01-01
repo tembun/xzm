@@ -69,14 +69,27 @@ render(Renderer *r)
 }
 
 static void
+clamp_origin(Renderer *r)
+{
+	r->origin.x = clamp(r->origin.x, 0, r->win_size.w * (r->scale - 1));
+	r->origin.y = clamp(r->origin.y, 0, r->win_size.h * (r->scale - 1));
+}
+static void
+zoom_origin(Renderer *r, int x, int y, double ratio)
+{
+	r->origin.x = ratio * (r->origin.x + x) - x;
+	r->origin.y = ratio * (r->origin.y + y) - y;
+	clamp_origin(r);
+}
+
+static void
 scale_win(Renderer *r, int x, int y, double factor)
 {
 	double old_scale = r->scale;
 	double max_scale = 1.0 + XFixedToDouble(INT_MAX) / MAX(r->win_size.w, r->win_size.h);
 	r->scale = MAX(1, MIN(max_scale, r->scale * factor));
 	double ratio = r->scale / old_scale;
-	r->origin.x = clamp(ratio * (r->origin.x + x) - x, 0, r->win_size.w * (r->scale - 1));
-	r->origin.y = clamp(ratio * (r->origin.y + y) - y, 0, r->win_size.h * (r->scale - 1));
+	zoom_origin(r, x, y, ratio);
 	set_transform(r);
 	render(r);
 }
