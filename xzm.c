@@ -122,7 +122,7 @@ main_loop(void)
 	}
 }
 
-void
+static void
 init_renderer(void)
 {
 	r.dpl = XOpenDisplay(NULL);
