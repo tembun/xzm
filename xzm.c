@@ -121,7 +121,6 @@ main_loop(Renderer *r)
 			}
 			break;
 		}
-		XAllowEvents(r->dpl, SyncPointer, CurrentTime);
 	}
 }
 
@@ -150,7 +149,7 @@ init_renderer(Renderer *r)
 	XSetWindowAttributes set_win_attrs = {
 		.background_pixmap = r->pixmap,
 		.override_redirect = True,
-		.event_mask = KeyPressMask,
+		.event_mask = KeyPressMask | ButtonPressMask,
 	};
 	r->win = XCreateWindow(r->dpl, r->root, 0, 0, r->win_size.w, r->win_size.h,
 	    0, DefaultDepth(r->dpl, scr), InputOutput, r->vis, CWBackPixmap |
@@ -168,8 +167,6 @@ init_renderer(Renderer *r)
 
 	set_transform(r);
 
-	XGrabButton(r->dpl, AnyButton, AnyModifier, r->root, False, ButtonPressMask,
-	    GrabModeSync, GrabModeAsync, None, None);
 	XMapWindow(r->dpl, r->win);
 	/* Focus the window right away so that we receive keypress events */
 	XSetInputFocus(r->dpl, r->win, RevertToPointerRoot, CurrentTime);
