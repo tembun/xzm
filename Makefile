@@ -11,7 +11,7 @@ BINDIR =		bin
 BIN_MODE =		0755
 STRIP =		strip
 SRC =			xzm.c
-HEADERS =
+HEADERS =		xzm.h
 SRC_ALL =		${SRC} ${HEADERS}
 BIN =			xzm
 
