@@ -3,12 +3,6 @@
 #include <X11/Xlib.h>
 #include <X11/extensions/Xrender.h>
 
-#define MAX(a, b) ((a) > (b) ? (a) : (b))
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
-
-#define MOUSE_WHEEL_UP Button4
-#define MOUSE_WHEEL_DOWN Button5
-
 typedef struct {
 	double x;
 	double y;

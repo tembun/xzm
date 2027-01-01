@@ -11,6 +11,7 @@
 #include <math.h>
 #include <stdbool.h>
 
+#include "util.h"
 #include "xzm.h"
 
 static double
