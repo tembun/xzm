@@ -34,12 +34,19 @@ $ bmake
 ```
 
 ## Controls
+
+### Default controls
+
 | Control       | Description           |
 |--------------|---------------------|
 | <kbd>q</kbd> | Quit the application |
 | Scroll wheel | Zoom in/out            |
 
 ## Customization
+
+### Changing default controls
+
+Default controls can be changed by editing `config.h` and recompiling the program.
 
 ### Binding to a key
 

@@ -4,6 +4,8 @@
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define LEN(x) (sizeof(x) / sizeof(x)[0])
+#define UNUSED(x) ((void)(x))
 
 #define MOUSE_WHEEL_UP Button4
 #define MOUSE_WHEEL_DOWN Button5

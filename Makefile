@@ -11,7 +11,9 @@ BINDIR =		bin
 BIN_MODE =		0755
 STRIP =		strip
 SRC =			xzm.c
-HEADERS =		xzm.h util.h
+CONFIG_DEF = 		config.def.h
+CONFIG=		config.h
+HEADERS =		${CONFIG} xzm.h util.h
 SRC_ALL =		${SRC} ${HEADERS}
 BIN =			xzm
 
@@ -34,6 +36,9 @@ install: release
 	cp ${BIN} ${PREFIX}/${BINDIR}
 	@chmod ${BIN_MODE} ${PREFIX}/${BINDIR}/${BIN}
 	${STRIP} ${PREFIX}/${BINDIR}/${BIN}
+
+${CONFIG}:
+	cp ${CONFIG_DEF} ${.TARGET}
 
 .PHONY: clean
 clean:

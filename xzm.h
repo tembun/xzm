@@ -13,6 +13,22 @@ typedef struct {
 	int h;
 } Size;
 
+typedef union {
+	int i;
+} Arg;
+typedef struct {
+	unsigned int mod;
+	KeySym keysym;
+	void (*func)(const Arg *arg);
+	const Arg arg;
+} Key;
+typedef struct {
+	unsigned int mask;
+	unsigned int button;
+	void (*func)(const Arg *arg);
+	const Arg arg;
+} Button;
+
 typedef struct {
 	Display *dpl;
 	Window root;
@@ -27,5 +43,9 @@ typedef struct {
 	XRenderPictFormat *pic_format;
 	double scale;
 	Point origin;
+	XEvent ev;
 } Renderer;
+
+void quit(const Arg *arg);
+void zoom(const Arg *arg);
 #endif /* XZM_H_ */
