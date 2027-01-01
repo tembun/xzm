@@ -7,7 +7,6 @@
 #include <X11/keysym.h>
 #include <X11/extensions/Xrender.h>
 
-#include <assert.h>
 #include <err.h>
 #include <limits.h>
 #include <math.h>
@@ -15,7 +14,6 @@
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
-#define UNUSED(x) ((void)(x))
 
 #define MOUSE_WHEEL_UP Button4
 #define MOUSE_WHEEL_DOWN Button5
