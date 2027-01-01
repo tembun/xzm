@@ -94,33 +94,39 @@ scale_win(Renderer *r, int x, int y, double factor)
 	render(r);
 }
 
+/* Returns a boolean - whether we need to quit the main loop */
+static bool
+handle_event(XEvent *ev, Renderer *r)
+{
+	switch (ev->type) {
+	case KeyPress:
+		switch (XLookupKeysym(&ev->xkey, 0)) {
+		case XK_q:
+			return true;
+		}
+		break;
+	case ButtonPress:
+		switch (ev->xbutton.button) {
+		case MOUSE_WHEEL_UP:
+			scale_win(r, ev->xbutton.x, ev->xbutton.y, exp(0.2));
+			break;
+		case MOUSE_WHEEL_DOWN:
+			scale_win(r, ev->xbutton.x, ev->xbutton.y, exp(-0.2));
+			break;
+		}
+		break;
+	}
+	return false;
+}
+
 static void
 main_loop(Renderer *r)
 {
 	bool quit = false;
 	XEvent ev;
-
 	while (!quit) {
 		XNextEvent(r->dpl, &ev);
-		switch (ev.type) {
-		case KeyPress:
-			switch (XLookupKeysym(&ev.xkey, 0)) {
-			case XK_q:
-				quit = true;
-				break;
-			}
-			break;
-		case ButtonPress:
-			switch (ev.xbutton.button) {
-			case MOUSE_WHEEL_UP:
-				scale_win(r, ev.xbutton.x, ev.xbutton.y, exp(0.2));
-				break;
-			case MOUSE_WHEEL_DOWN:
-				scale_win(r, ev.xbutton.x, ev.xbutton.y, exp(-0.2));
-				break;
-			}
-			break;
-		}
+		quit = handle_event(&ev, r);
 	}
 }
 
