@@ -131,7 +131,6 @@ scale_win(int x, int y, double factor)
 	double max_scale = 1.0 + XFixedToDouble(INT_MAX) / MAX(r.win_size.w, r.win_size.h);
 	r.cam.scale = MAX(1, MIN(max_scale, r.cam.scale * factor));
 	double ratio = r.cam.scale / old_scale;
-
 	zoom_cam_pos(&r.cam.base, x, y, ratio);
 	zoom_cam_pos(&r.cam.origin, x, y, ratio);
 	update_cam_target(x, y);
