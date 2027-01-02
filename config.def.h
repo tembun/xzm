@@ -13,5 +13,6 @@ static const Button buttons[] = {
 	/* mask		button			func	arg */
 	{ 0,			MOUSE_WHEEL_UP,	zoom,	{ .i = 1 } },
 	{ 0,			MOUSE_WHEEL_DOWN,	zoom,	{ .i = -1 } },
+	{ 0,			Button3,		quit,	{0} },
 };
 #endif /* CONFIG_H_ */
