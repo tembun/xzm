@@ -80,11 +80,11 @@ animate_cam_step(void)
 	if (fabs(dist_x) <= CAM_SNAP_DIST)
 		origin->x = target->x;
 	else
-		origin->x += dist_x * cam_follow_speed;
+		origin->x += dist_x * cam_speed;
 	if (fabs(dist_y) <= CAM_SNAP_DIST)
 		origin->y = target->y;
 	else
-		origin->y += dist_y * cam_follow_speed;
+		origin->y += dist_y * cam_speed;
 	if (origin->x == target->x && origin->y == target->y)
 		r.cam.animating = false;
 	transform_and_render();
