@@ -6,16 +6,6 @@
 #define FRAME_USEC 16000 	/* 0.16 sec (60 frames per second) */
 #define CAM_SNAP_DIST 0.5	/* Snap camera to target if closer than this */
 
-typedef struct {
-	double x;
-	double y;
-} Point;
-
-typedef struct {
-	int w;
-	int h;
-} Size;
-
 typedef union {
 	int i;
 } Arg;
@@ -32,12 +22,17 @@ typedef struct {
 	const Arg arg;
 } Button;
 
+enum Panning_pos_special {
+	PANNING_POS_UNSET = -1,
+};
+
 typedef struct {
 	Point base;		/* Where the camera should be when the pointer in the center */
 	Point origin;		/* Where the camera actually is right now */
 	Point target;		/* Where the camera should go at the moment */
 	bool animating;	/* Is currently moving (animating) the camera */
 	bool overdrift;	/* Is overdrift enabled */
+	Point panning_pos;
 	double scale;
 } Camera;
 

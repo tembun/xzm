@@ -10,5 +10,16 @@
 #define MOUSE_WHEEL_UP Button4
 #define MOUSE_WHEEL_DOWN Button5
 
+typedef struct {
+	double x;
+	double y;
+} Point;
+
+typedef struct {
+	int w;
+	int h;
+} Size;
+
 double clamp(double value, double min, double max);
+void set_pos(Point *pos, double x, double y);
 #endif /* UTIL_H_ */

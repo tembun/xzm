@@ -8,6 +8,8 @@ static const bool is_overdrift_init = true;
 static const double cam_idle_zone = 0.15; /* Fraction of the half-window */
 static const double cam_overdrift_max = 0.01;
 
+static const unsigned int panning_button = Button1;
+static const double panning_amplifier = 2.0;
 
 static const Key keys[] = {
 	/* modifier		key	func			arg */

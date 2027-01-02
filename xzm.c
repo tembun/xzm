@@ -59,14 +59,15 @@ init_cam(void)
 		.target = (Point){ .x = 0, .y = 0 },
 		.animating = false,
 		.overdrift = is_overdrift_init,
+		.panning_pos = (Point){ .x = PANNING_POS_UNSET, .y = PANNING_POS_UNSET },
 		.scale = 1,
 	};
 }
 static void
 clamp_cam_pos(Point *pos)
 {
-	pos->x = clamp(pos->x, 0, r.win_size.w * (r.cam.scale - 1));
-	pos->y = clamp(pos->y, 0, r.win_size.h * (r.cam.scale - 1));
+	set_pos(pos, clamp(pos->x, 0, r.win_size.w * (r.cam.scale - 1)),
+	    clamp(pos->y, 0, r.win_size.h * (r.cam.scale - 1)));
 }
 
 static void
@@ -105,16 +106,16 @@ get_shift(int v, int size, double scale)
 static void
 update_cam_target(int pointer_x, int pointer_y)
 {
-	r.cam.target.x = r.cam.base.x + get_shift(pointer_x, r.win_size.w, r.cam.scale);
-	r.cam.target.y = r.cam.base.y + get_shift(pointer_y, r.win_size.h, r.cam.scale);
+	double target_x = r.cam.base.x + get_shift(pointer_x, r.win_size.w, r.cam.scale);
+	double target_y = r.cam.base.y + get_shift(pointer_y, r.win_size.h, r.cam.scale);
+	set_pos(&r.cam.target, target_x, target_y);
 	clamp_cam_pos(&r.cam.target);
 	r.cam.animating = true;
 }
 static void
 zoom_cam_pos(Point *pos, int x, int y, double ratio)
 {
-	pos->x = ratio * (pos->x + x) - x;
-	pos->y = ratio * (pos->y + y) - y;
+	set_pos(pos, ratio * (pos->x + x) - x, ratio * (pos->y + y) - y);
 	clamp_cam_pos(pos);
 }
 void
@@ -143,10 +144,47 @@ zoom(const Arg *arg)
 	scale_win(r.ev.xbutton.x, r.ev.xbutton.y, exp((double)dir * 0.2));
 }
 
+static bool
+is_panning(void)
+{
+	return (r.cam.panning_pos.x != PANNING_POS_UNSET &&
+	    r.cam.panning_pos.y != PANNING_POS_UNSET);
+}
 static void
+set_panning_pos(double x, double y)
+{
+	r.cam.panning_pos = (Point){ .x = x, .y = y };
+}
+static void
+start_panning(void)
+{
+	set_panning_pos(r.ev.xbutton.x, r.ev.xbutton.y);
+}
+static void
+stop_panning(void)
+{
+	set_panning_pos(PANNING_POS_UNSET, PANNING_POS_UNSET);
+}
+static void
+pan_cam(int pointer_x, int pointer_y)
+{
+	double diff_x = r.cam.panning_pos.x - pointer_x;
+	double diff_y = r.cam.panning_pos.y - pointer_y;
+	r.cam.base.x += diff_x * panning_amplifier;
+	r.cam.base.y += diff_y * panning_amplifier;
+	clamp_cam_pos(&r.cam.base);
+	r.cam.target = r.cam.base;
+	r.cam.animating = true;
+	set_panning_pos(pointer_x, pointer_y);
+	transform_and_render();
+}
+
+void
 handle_motion(int x, int y)
 {
-	if (r.cam.overdrift)
+	if (is_panning())
+		pan_cam(x, y);
+	else if (r.cam.overdrift)
 		update_cam_target(x, y);
 }
 
@@ -160,13 +198,21 @@ handle_key(KeySym keysym, unsigned int mod)
 	}
 }
 static void
-handle_button(unsigned int button, unsigned int mask)
+handle_button_press(unsigned int button, unsigned int mask)
 {
 	for (size_t i = 0; i < LEN(buttons); i++) {
 		if (buttons[i].button != button || buttons[i].mask != mask)
 			continue;
 		buttons[i].func(&buttons[i].arg);
 	}
+	if (button == panning_button)
+		start_panning();
+}
+static void
+handle_button_release(unsigned int button)
+{
+	if (button == panning_button)
+		stop_panning();
 }
 static void
 handle_event(XEvent *ev)
@@ -176,7 +222,10 @@ handle_event(XEvent *ev)
 		handle_key(XLookupKeysym(&ev->xkey, 0), ev->xkey.state);
 		break;
 	case ButtonPress:
-		handle_button(ev->xbutton.button, ev->xbutton.state);
+		handle_button_press(ev->xbutton.button, ev->xbutton.state);
+		break;
+	case ButtonRelease:
+		handle_button_release(ev->xbutton.button);
 		break;
 	case MotionNotify:
 		handle_motion(ev->xmotion.x, ev->xmotion.y);
@@ -222,7 +271,7 @@ init_renderer(void)
 	XSetWindowAttributes set_win_attrs = {
 		.background_pixmap = r.pixmap,
 		.override_redirect = True,
-		.event_mask = KeyPressMask | ButtonPressMask | PointerMotionMask,
+		.event_mask = KeyPressMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask,
 	};
 	r.win = XCreateWindow(r.dpl, r.root, 0, 0, r.win_size.w, r.win_size.h,
 	    0, DefaultDepth(r.dpl, scr), InputOutput, r.vis, CWBackPixmap |
