@@ -54,12 +54,20 @@ static void
 init_cam(void)
 {
 	r.cam = (Camera){
+		.base = (Point){ .x = 0, .y = 0 },
 		.origin = (Point){ .x = 0, .y = 0 },
 		.target = (Point){ .x = 0, .y = 0 },
 		.animating = false,
 		.scale = 1,
 	};
 }
+static void
+clamp_cam_pos(Point *pos)
+{
+	pos->x = clamp(pos->x, 0, r.win_size.w * (r.cam.scale - 1));
+	pos->y = clamp(pos->y, 0, r.win_size.h * (r.cam.scale - 1));
+}
+
 static void
 animate_cam_step(void)
 {
@@ -81,26 +89,32 @@ animate_cam_step(void)
 		r.cam.animating = false;
 	transform_and_render();
 }
-static void
-update_cam_target(int x, int y)
+/* v is either x or y; size is either width or height */
+static double
+get_shift(int v, int size, double scale)
 {
-	r.cam.target.x = x;
-	r.cam.target.y = y;
+	double n = ((double)v / size) * 2.0 - 1.0;
+	double n_abs = fabs(n);
+	if (n_abs <= cam_idle_zone)
+		return (0.0);
+	double s = (n_abs - cam_idle_zone) / (1.0 - cam_idle_zone);
+	double shift_fraction = (n < 0 ? -s : s);
+	return (shift_fraction * cam_overdrift_max * size * (scale - 1));
+}
+static void
+update_cam_target(int pointer_x, int pointer_y)
+{
+	r.cam.target.x = r.cam.base.x + get_shift(pointer_x, r.win_size.w, r.cam.scale);
+	r.cam.target.y = r.cam.base.y + get_shift(pointer_y, r.win_size.h, r.cam.scale);
+	clamp_cam_pos(&r.cam.target);
 	r.cam.animating = true;
-	transform_and_render();
 }
 static void
-clamp_cam_origin(void)
+zoom_cam_pos(Point *pos, int x, int y, double ratio)
 {
-	r.cam.origin.x = clamp(r.cam.origin.x, 0, r.win_size.w * (r.cam.scale - 1));
-	r.cam.origin.y = clamp(r.cam.origin.y, 0, r.win_size.h * (r.cam.scale - 1));
-}
-static void
-zoom_cam_origin(int x, int y, double ratio)
-{
-	r.cam.origin.x = ratio * (r.cam.origin.x + x) - x;
-	r.cam.origin.y = ratio * (r.cam.origin.y + y) - y;
-	clamp_cam_origin();
+	pos->x = ratio * (pos->x + x) - x;
+	pos->y = ratio * (pos->y + y) - y;
+	clamp_cam_pos(pos);
 }
 
 static void
@@ -110,8 +124,10 @@ scale_win(int x, int y, double factor)
 	double max_scale = 1.0 + XFixedToDouble(INT_MAX) / MAX(r.win_size.w, r.win_size.h);
 	r.cam.scale = MAX(1, MIN(max_scale, r.cam.scale * factor));
 	double ratio = r.cam.scale / old_scale;
-	zoom_cam_origin(x, y, ratio);
-	update_cam_target(x * (r.cam.scale - 1), y * (r.cam.scale - 1));
+
+	zoom_cam_pos(&r.cam.base, x, y, ratio);
+	zoom_cam_pos(&r.cam.origin, x, y, ratio);
+	update_cam_target(x, y);
 	transform_and_render();
 }
 void
@@ -124,7 +140,7 @@ zoom(const Arg *arg)
 static void
 handle_motion(int x, int y)
 {
-	update_cam_target(x * (r.cam.scale - 1), y * (r.cam.scale - 1));
+	update_cam_target(x, y);
 }
 
 static void

@@ -4,6 +4,9 @@
 #include "xzm.h"
 
 static const double cam_follow_speed = 0.07;
+static const double cam_idle_zone = 0.15; /* Fraction of the half-window */
+static const double cam_overdrift_max = 0.01;
+
 
 static const Key keys[] = {
 	/* modifier		key	func	arg */

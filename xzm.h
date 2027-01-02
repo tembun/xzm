@@ -33,8 +33,9 @@ typedef struct {
 } Button;
 
 typedef struct {
-	Point origin;		/* Where the camera actuall is */
-	Point target;		/* Where the camera should go */
+	Point base;		/* Where the camera should be when the pointer in the center */
+	Point origin;		/* Where the camera actually is right now */
+	Point target;		/* Where the camera should go at the moment */
 	bool animating;	/* Is currently moving (animating) the camera */
 	double scale;
 } Camera;
