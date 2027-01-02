@@ -3,6 +3,8 @@
 #include "util.h"
 #include "xzm.h"
 
+static const double cam_follow_speed = 0.07;
+
 static const Key keys[] = {
 	/* modifier		key	func	arg */
 	{ 0,			XK_q,	quit,	{0} },

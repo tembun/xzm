@@ -3,6 +3,9 @@
 #include <X11/Xlib.h>
 #include <X11/extensions/Xrender.h>
 
+#define FRAME_USEC 16000 	/* 0.16 sec (60 frames per second) */
+#define CAM_SNAP_DIST 0.5	/* Snap camera to target if closer than this */
+
 typedef struct {
 	double x;
 	double y;
@@ -30,6 +33,13 @@ typedef struct {
 } Button;
 
 typedef struct {
+	Point origin;		/* Where the camera actuall is */
+	Point target;		/* Where the camera should go */
+	bool animating;	/* Is currently moving (animating) the camera */
+	double scale;
+} Camera;
+
+typedef struct {
 	Display *dpl;
 	Window root;
 	Window win;
@@ -41,9 +51,8 @@ typedef struct {
 	Picture win_pic;
 	Picture img_pic;
 	XRenderPictFormat *pic_format;
-	double scale;
-	Point origin;
 	XEvent ev;
+	Camera cam;
 } Renderer;
 
 void quit(const Arg *arg);

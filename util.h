@@ -9,4 +9,6 @@
 
 #define MOUSE_WHEEL_UP Button4
 #define MOUSE_WHEEL_DOWN Button5
+
+double clamp(double value, double min, double max);
 #endif /* UTIL_H_ */

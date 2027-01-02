@@ -10,6 +10,7 @@
 #include <limits.h>
 #include <math.h>
 #include <stdbool.h>
+#include <unistd.h>
 
 #include "config.h"
 #include "util.h"
@@ -25,19 +26,13 @@ quit(const Arg *arg)
 	is_quit = true;
 }
 
-static double
-clamp(double value, double min, double max)
-{
-	return (MAX(min, MIN(value, max)));
-}
-
 static void
 set_transform(void)
 {
 	XTransform transform = {{
-			{ XDoubleToFixed(1), XDoubleToFixed(0), XDoubleToFixed(r.origin.x) },
-			{ XDoubleToFixed(0), XDoubleToFixed(1), XDoubleToFixed(r.origin.y) },
-			{ XDoubleToFixed(0), XDoubleToFixed(0), XDoubleToFixed(r.scale) },
+			{ XDoubleToFixed(1), XDoubleToFixed(0), XDoubleToFixed(r.cam.origin.x) },
+			{ XDoubleToFixed(0), XDoubleToFixed(1), XDoubleToFixed(r.cam.origin.y) },
+			{ XDoubleToFixed(0), XDoubleToFixed(0), XDoubleToFixed(r.cam.scale) },
 		}};
 	XRenderSetPictureTransform(r.dpl, r.img_pic, &transform);
 }
@@ -48,31 +43,76 @@ render(void)
 	XRenderComposite(r.dpl, PictOpSrc, r.img_pic, None, r.win_pic, 0, 0,
 	    0, 0, 0, 0, r.win_size.w, r.win_size.h);
 }
+static void
+transform_and_render(void)
+{
+	set_transform();
+	render();
+}
 
 static void
-clamp_origin(void)
+init_cam(void)
 {
-	r.origin.x = clamp(r.origin.x, 0, r.win_size.w * (r.scale - 1));
-	r.origin.y = clamp(r.origin.y, 0, r.win_size.h * (r.scale - 1));
+	r.cam = (Camera){
+		.origin = (Point){ .x = 0, .y = 0 },
+		.target = (Point){ .x = 0, .y = 0 },
+		.animating = false,
+		.scale = 1,
+	};
 }
 static void
-zoom_origin(int x, int y, double ratio)
+animate_cam_step(void)
 {
-	r.origin.x = ratio * (r.origin.x + x) - x;
-	r.origin.y = ratio * (r.origin.y + y) - y;
-	clamp_origin();
+	if (!r.cam.animating)
+		return;
+	Point *origin = &r.cam.origin;
+	Point *target = &r.cam.target;
+	double dist_x = target->x - origin->x;
+	double dist_y = target->y - origin->y;
+	if (fabs(dist_x) <= CAM_SNAP_DIST)
+		origin->x = target->x;
+	else
+		origin->x += dist_x * cam_follow_speed;
+	if (fabs(dist_y) <= CAM_SNAP_DIST)
+		origin->y = target->y;
+	else
+		origin->y += dist_y * cam_follow_speed;
+	if (origin->x == target->x && origin->y == target->y)
+		r.cam.animating = false;
+	transform_and_render();
+}
+static void
+update_cam_target(int x, int y)
+{
+	r.cam.target.x = x;
+	r.cam.target.y = y;
+	r.cam.animating = true;
+	transform_and_render();
+}
+static void
+clamp_cam_origin(void)
+{
+	r.cam.origin.x = clamp(r.cam.origin.x, 0, r.win_size.w * (r.cam.scale - 1));
+	r.cam.origin.y = clamp(r.cam.origin.y, 0, r.win_size.h * (r.cam.scale - 1));
+}
+static void
+zoom_cam_origin(int x, int y, double ratio)
+{
+	r.cam.origin.x = ratio * (r.cam.origin.x + x) - x;
+	r.cam.origin.y = ratio * (r.cam.origin.y + y) - y;
+	clamp_cam_origin();
 }
 
 static void
 scale_win(int x, int y, double factor)
 {
-	double old_scale = r.scale;
+	double old_scale = r.cam.scale;
 	double max_scale = 1.0 + XFixedToDouble(INT_MAX) / MAX(r.win_size.w, r.win_size.h);
-	r.scale = MAX(1, MIN(max_scale, r.scale * factor));
-	double ratio = r.scale / old_scale;
-	zoom_origin(x, y, ratio);
-	set_transform();
-	render();
+	r.cam.scale = MAX(1, MIN(max_scale, r.cam.scale * factor));
+	double ratio = r.cam.scale / old_scale;
+	zoom_cam_origin(x, y, ratio);
+	update_cam_target(x * (r.cam.scale - 1), y * (r.cam.scale - 1));
+	transform_and_render();
 }
 void
 zoom(const Arg *arg)
@@ -81,6 +121,11 @@ zoom(const Arg *arg)
 	scale_win(r.ev.xbutton.x, r.ev.xbutton.y, exp((double)dir * 0.2));
 }
 
+static void
+handle_motion(int x, int y)
+{
+	update_cam_target(x * (r.cam.scale - 1), y * (r.cam.scale - 1));
+}
 
 static void
 handle_key(KeySym keysym, unsigned int mod)
@@ -110,6 +155,9 @@ handle_event(XEvent *ev)
 	case ButtonPress:
 		handle_button(ev->xbutton.button, ev->xbutton.state);
 		break;
+	case MotionNotify:
+		handle_motion(ev->xmotion.x, ev->xmotion.y);
+		break;
 	}
 }
 
@@ -117,6 +165,10 @@ static void
 main_loop(void)
 {
 	while (!is_quit) {
+		while (r.cam.animating && XPending(r.dpl) == 0) {
+			animate_cam_step();
+			usleep(FRAME_USEC);
+		}
 		XNextEvent(r.dpl, &r.ev);
 		handle_event(&r.ev);
 	}
@@ -147,14 +199,13 @@ init_renderer(void)
 	XSetWindowAttributes set_win_attrs = {
 		.background_pixmap = r.pixmap,
 		.override_redirect = True,
-		.event_mask = KeyPressMask | ButtonPressMask,
+		.event_mask = KeyPressMask | ButtonPressMask | PointerMotionMask,
 	};
 	r.win = XCreateWindow(r.dpl, r.root, 0, 0, r.win_size.w, r.win_size.h,
 	    0, DefaultDepth(r.dpl, scr), InputOutput, r.vis, CWBackPixmap |
 	    CWOverrideRedirect | CWEventMask, &set_win_attrs);
 
-	r.scale = 1;
-	r.origin = (Point){ .x = 0, .y = 0 };
+	init_cam();
 
 	r.pic_format = XRenderFindVisualFormat(r.dpl, r.vis);
 	XRenderPictureAttributes pic_attrs = { .subwindow_mode = IncludeInferiors };
