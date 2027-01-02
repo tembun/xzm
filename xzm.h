@@ -37,6 +37,7 @@ typedef struct {
 	Point origin;		/* Where the camera actually is right now */
 	Point target;		/* Where the camera should go at the moment */
 	bool animating;	/* Is currently moving (animating) the camera */
+	bool overdrift;	/* Is overdrift enabled */
 	double scale;
 } Camera;
 
@@ -58,4 +59,5 @@ typedef struct {
 
 void quit(const Arg *arg);
 void zoom(const Arg *arg);
+void toggle_overdrift(const Arg *arg);
 #endif /* XZM_H_ */

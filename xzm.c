@@ -58,6 +58,7 @@ init_cam(void)
 		.origin = (Point){ .x = 0, .y = 0 },
 		.target = (Point){ .x = 0, .y = 0 },
 		.animating = false,
+		.overdrift = is_overdrift_init,
 		.scale = 1,
 	};
 }
@@ -116,6 +117,12 @@ zoom_cam_pos(Point *pos, int x, int y, double ratio)
 	pos->y = ratio * (pos->y + y) - y;
 	clamp_cam_pos(pos);
 }
+void
+toggle_overdrift(const Arg *arg)
+{
+	UNUSED(arg);
+	r.cam.overdrift ^= 1;
+}
 
 static void
 scale_win(int x, int y, double factor)
@@ -140,7 +147,8 @@ zoom(const Arg *arg)
 static void
 handle_motion(int x, int y)
 {
-	update_cam_target(x, y);
+	if (r.cam.overdrift)
+		update_cam_target(x, y);
 }
 
 static void
